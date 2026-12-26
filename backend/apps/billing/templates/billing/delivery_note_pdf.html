@@ -1,0 +1,90 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { size: A4; margin: 1.6cm; }
+        body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 10pt; color: #111827; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+        .logo { max-height: 60px; max-width: 180px; }
+        .company { font-size: 9pt; color: #374151; line-height: 1.4; }
+        .company .name { font-size: 12pt; font-weight: bold; color: #111827; }
+        h1 { font-size: 16pt; margin: 4px 0 2px; color: #1d4ed8; }
+        .meta { font-size: 9pt; color: #6b7280; }
+        .parties { display: flex; justify-content: space-between; margin: 14px 0 18px; }
+        .box { border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 12px; width: 46%; font-size: 9pt; }
+        .box .title { font-weight: bold; color: #6b7280; text-transform: uppercase; font-size: 8pt; margin-bottom: 4px; }
+        table.items { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        table.items th { background: #f3f4f6; text-align: left; padding: 6px 8px; font-size: 8.5pt;
+                          text-transform: uppercase; color: #374151; border-bottom: 2px solid #d1d5db; }
+        table.items td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
+        .qty { text-align: right; white-space: nowrap; }
+        .notes { margin-top: 14px; font-size: 9pt; color: #374151; }
+        .signatures { display: flex; justify-content: space-between; margin-top: 40px; }
+        .sig { width: 40%; text-align: center; font-size: 9pt; color: #374151; }
+        .sig .line { border-top: 1px solid #9ca3af; margin-top: 55px; padding-top: 4px; }
+        .footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center;
+                  font-size: 7.5pt; color: #9ca3af; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="company">
+            {% if company_logo %}<img class="logo" src="{{ company_logo }}" alt="">{% endif %}
+            <div class="name">{{ company.legal_name|default:company.name }}</div>
+            {% if company.street %}{{ company.street }}{% if company.city %}, {{ company.city }}{% endif %}<br>{% endif %}
+            {% if company.tax_id %}MF : {{ company.tax_id }}<br>{% endif %}
+            {% if company.phone %}Tél : {{ company.phone }}{% endif %}
+        </div>
+        <div style="text-align:right">
+            <h1>BON DE LIVRAISON</h1>
+            <div class="meta">
+                N° <strong>{{ note.number }}</strong><br>
+                Date : {{ note.delivery_date|date:"d/m/Y" }}
+                {% if note.invoice %}<br>Réf. facture : {{ note.invoice.invoice_number }}{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="parties">
+        <div class="box">
+            <div class="title">Livré à</div>
+            <strong>{{ note.contact.name }}</strong><br>
+            {% if note.delivery_address %}{{ note.delivery_address }}
+            {% elif note.contact.street %}{{ note.contact.street }}{% if note.contact.city %}, {{ note.contact.city }}{% endif %}{% endif %}
+            {% if note.contact.phone %}<br>Tél : {{ note.contact.phone }}{% endif %}
+        </div>
+        <div class="box">
+            <div class="title">Informations</div>
+            Nombre de lignes : {{ note.items.count }}<br>
+            Document non valorisé — ne tient pas lieu de facture.
+        </div>
+    </div>
+
+    <table class="items">
+        <thead>
+            <tr><th style="width:8%">#</th><th>Désignation</th><th class="qty" style="width:14%">Quantité</th><th style="width:14%">Unité</th></tr>
+        </thead>
+        <tbody>
+            {% for item in note.items.all %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ item.description }}</td>
+                <td class="qty">{{ item.quantity|floatformat:"-3" }}</td>
+                <td>{{ item.unit|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if note.notes %}<div class="notes"><strong>Remarques :</strong> {{ note.notes|linebreaksbr }}</div>{% endif %}
+
+    <div class="signatures">
+        <div class="sig">Le livreur<div class="line">Nom &amp; signature</div></div>
+        <div class="sig">Le client (réception conforme)<div class="line">Nom, date &amp; signature</div></div>
+    </div>
+
+    <div class="footer">{{ company.legal_name|default:company.name }} — Bon de livraison {{ note.number }}</div>
+</body>
+</html>

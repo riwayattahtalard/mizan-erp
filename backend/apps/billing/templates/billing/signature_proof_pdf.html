@@ -1,0 +1,104 @@
+{% comment %}
+Attestation de signature électronique.
+
+Document destiné à être remis à un tiers (client, avocat, expert-comptable) :
+il doit se suffire à lui-même. D'où l'empreinte du document en clair, la chaîne
+complète des événements, et l'avertissement sur la nature exacte de la
+signature — une attestation qui laisse croire à une signature qualifiée
+dessert celui qui la produit.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 10pt; color: #1f2937; }
+    h1 { font-size: 15pt; margin: 0 0 2mm; }
+    .sub { color: #6b7280; font-size: 9pt; margin-bottom: 8mm; }
+    .bloc { border: 1px solid #e5e7eb; border-radius: 3px; padding: 4mm; margin-bottom: 5mm; }
+    .bloc h2 { font-size: 10pt; margin: 0 0 3mm; text-transform: uppercase;
+               letter-spacing: .04em; color: #6b7280; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 1.2mm 0; vertical-align: top; }
+    td.k { color: #6b7280; width: 42mm; }
+    td.v { font-weight: 600; }
+    .hash { font-family: "DejaVu Sans Mono", monospace; font-size: 7.5pt; word-break: break-all; }
+    .journal th { text-align: left; font-size: 8pt; color: #6b7280; padding: 1.5mm 2mm;
+                  border-bottom: 1px solid #e5e7eb; }
+    .journal td { font-size: 8.5pt; padding: 1.5mm 2mm; border-bottom: 1px solid #f3f4f6; }
+    .signature img { max-height: 28mm; }
+    .avert { background: #fffbeb; border: 1px solid #fde68a; border-radius: 3px;
+             padding: 3mm; font-size: 8pt; color: #92400e; }
+  </style>
+</head>
+<body>
+  <h1>Attestation de signature électronique</h1>
+  <p class="sub">
+    Émise par {{ company.legal_name|default:company.name }}
+    — devis {{ preuve.devis.numero }}
+  </p>
+
+  <div class="bloc">
+    <h2>Document signé</h2>
+    <table>
+      <tr><td class="k">Devis</td><td class="v">{{ preuve.devis.numero }}</td></tr>
+      <tr><td class="k">Client</td><td class="v">{{ preuve.devis.client }}</td></tr>
+      <tr><td class="k">Montant TTC</td><td class="v">{{ preuve.devis.total }} DT</td></tr>
+      <tr>
+        <td class="k">Empreinte SHA-256</td>
+        <td class="v hash">
+          {% if preuve.signature.empreinte_sha256 %}{{ preuve.signature.empreinte_sha256 }}
+          {% else %}non calculée{% endif %}
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  {% if preuve.signature %}
+  <div class="bloc">
+    <h2>Signature</h2>
+    <table>
+      <tr><td class="k">Signataire déclaré</td><td class="v">{{ preuve.signature.signataire }}</td></tr>
+      <tr><td class="k">Date et heure</td><td class="v">{{ preuve.signature.signe_le|date:"d/m/Y à H:i:s" }}</td></tr>
+      <tr><td class="k">Adresse IP</td><td class="v">{{ preuve.signature.adresse_ip|default:"—" }}</td></tr>
+      <tr><td class="k">Navigateur</td><td class="v" style="font-size:8pt">{{ preuve.signature.navigateur|default:"—" }}</td></tr>
+    </table>
+    {% if order.signature_data %}
+      <div class="signature" style="margin-top:4mm">
+        <img src="{{ order.signature_data }}" alt="Signature">
+      </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="bloc">
+    <h2>Consultation du document</h2>
+    <table>
+      <tr><td class="k">Première ouverture</td>
+          <td class="v">{{ preuve.consultation.premiere_ouverture|date:"d/m/Y à H:i"|default:"—" }}</td></tr>
+      <tr><td class="k">Nombre d'ouvertures</td>
+          <td class="v">{{ preuve.consultation.nombre_ouvertures }}</td></tr>
+    </table>
+  </div>
+
+  <div class="bloc">
+    <h2>Journal des événements</h2>
+    <table class="journal">
+      <tr><th>Date et heure</th><th>Événement</th><th>Adresse IP</th><th>Canal</th></tr>
+      {% for ligne in preuve.journal %}
+        <tr>
+          <td>{{ ligne.quand|date:"d/m/Y H:i:s" }}</td>
+          <td>{{ ligne.evenement }}</td>
+          <td>{{ ligne.ip|default:"—" }}</td>
+          <td>{{ ligne.canal|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">Aucun événement enregistré.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <p class="avert">{{ preuve.avertissement }}</p>
+</body>
+</html>

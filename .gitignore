@@ -1,0 +1,47 @@
+# Secrets Firebase / FCM — NE JAMAIS committer
+*firebase-adminsdk*.json
+mizan-demo-firebase-adminsdk-*.json
+*-service-account*.json
+fcm*.json
+# Config Firebase des apps mobiles (clé API) — gardée en local uniquement
+google-services.json
+GoogleService-Info.plist
+
+# Variables d'environnement — seuls les fichiers *.example sont versionnés
+.env
+*.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Dumps / sauvegardes de base de données — JAMAIS dans git
+*.dump
+*.sql
+dump.json
+backend/dump.json
+backups/
+
+# Base de données locales
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Node
+node_modules/
+
+# Django
+backend/staticfiles/
+backend/media/
+backend/logs/
+celerybeat-schedule
+
+# IDE / OS
+.vscode/
+.DS_Store
+
+# APK publiés sur le Pi (binaires lourds, régénérés par scripts/publish_apk.sh)
+app-releases/

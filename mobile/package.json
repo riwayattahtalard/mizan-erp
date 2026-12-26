@@ -1,0 +1,20 @@
+{
+  "name": "mizan-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Applications mobiles ACME : agent (terrain) et admin (direction), sur un socle partagé.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "agent": "npm start --workspace @mizan/agent",
+    "admin": "npm start --workspace @mizan/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "assets:agent": "node scripts/generate-assets.js agent",
+    "assets:admin": "node scripts/generate-assets.js admin"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.5"
+  }
+}

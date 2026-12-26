@@ -1,0 +1,45 @@
+{# Cartouche émetteur : numéro/date du document puis coordonnées bancaires. #}
+<table class="docref">
+    <tr style="{{ pdf.elements.doc_ref.style }}">
+        <th>{% if invoice.document_type == 'credit_note' %}{{ pdf.labels.credit_note_number }}{% else %}{{ pdf.labels.invoice_number }}{% endif %}</th>
+        <th>{{ pdf.labels.date }}</th>
+        {% if pdf.show_due_date %}<th>{{ pdf.labels.due_date }}</th>{% endif %}
+    </tr>
+    <tr>
+        <td style="{{ pdf.elements.doc_title.style }}">{{ invoice.invoice_number|default:"—" }}</td>
+        <td><strong>{{ invoice.invoice_date|date:"d/m/Y" }}</strong></td>
+        {% if pdf.show_due_date %}<td><strong>{{ invoice.due_date|date:"d/m/Y" }}</strong></td>{% endif %}
+    </tr>
+</table>
+
+{% if pdf.show_bank %}
+{# QR « Payer par virement » DANS le cadre bancaire ; seul dessous si la banque est masquée. #}
+<div class="box box-bank">
+    <table class="bank-layout"><tr>
+        <td>
+            <table class="fields">
+                <tr><td class="label">{{ pdf.labels.bank }} :</td><td>{{ company.bank_name|default:"" }}</td></tr>
+                {% if company.bank_agency %}
+                <tr><td class="label">{{ pdf.labels.agency }} :</td><td>{{ company.bank_agency }}</td></tr>
+                {% endif %}
+                {% if company.bank_rib %}
+                <tr><td class="label">{{ pdf.labels.bank_account }} :</td><td>{{ company.bank_rib }}</td></tr>
+                {% endif %}
+                <tr><td class="label">{{ pdf.labels.registration }} :</td><td>{{ company.registration_number|default:"" }}</td></tr>
+                <tr><td class="label">{{ pdf.labels.tax_id }} :</td><td>{{ company.tax_id }}</td></tr>
+            </table>
+        </td>
+        {% if pdf.show_qr and payment_qr %}
+        <td class="bank-qr">
+            <img src="{{ payment_qr }}" alt="QR virement" />
+            <span class="pay-qr-cap">{{ pdf.labels.pay_qr }}</span>
+        </td>
+        {% endif %}
+    </tr></table>
+</div>
+{% elif pdf.show_qr and payment_qr %}
+<div class="pay-qr">
+    <img src="{{ payment_qr }}" alt="QR virement" />
+    <span class="pay-qr-cap">{{ pdf.labels.pay_qr }}</span>
+</div>
+{% endif %}

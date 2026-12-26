@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <style>
+        @page { size: A4; margin: 1.6cm 1.4cm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1f2937; }
+        .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+        .head .name { font-weight: bold; font-size: 12pt; }
+        h1 { font-size: 15pt; margin: 10px 0 2px; }
+        .period { color: #6b7280; font-size: 9pt; margin-bottom: 14px; }
+        .note { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 8pt;
+                padding: 6px 8px; border-radius: 5px; margin-bottom: 16px; }
+        h2 { font-size: 10.5pt; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #e5e7eb; }
+        table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+        td, th { padding: 4px 8px; }
+        .kv td:first-child { color: #4b5563; }
+        .kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+        table.rates th { background: #f3f4f6; text-align: left; border-bottom: 1px solid #d1d5db; }
+        table.rates td { border-bottom: 1px solid #f0f0f0; }
+        table.rates td.num, table.rates th.num { text-align: right; }
+        .total { margin-top: 18px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;
+                 padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+        .total .lbl { font-size: 10pt; color: #1e40af; }
+        .total .amt { font-size: 17pt; font-weight: bold; color: #1e3a8a; }
+        .foot { margin-top: 26px; font-size: 7.5pt; color: #9ca3af; text-align: center; }
+        .muted { color: #9ca3af; }
+      .logo { max-height: 48px; max-width: 160px; }
+</style>
+</head>
+<body>
+    <div class="head">
+        <div>
+            {% if company_logo %}<img class="logo" src="{{ company_logo }}" alt="Logo">{% endif %}
+            <div class="name">{{ company.legal_name|default:company.name }}</div>
+            <div class="muted">Mat. Fisc : {{ company.tax_id }}</div>
+        </div>
+        <div class="muted" style="text-align:right;">Édité le {{ generated_at|date:"d/m/Y" }}</div>
+    </div>
+
+    <h1>Déclaration mensuelle des impôts</h1>
+    <div class="period">Période : {{ period_label }}</div>
+
+    <div class="note">
+        Aide au remplissage calculée depuis vos données ({{ d.invoice_count }} facture(s) de vente).
+        Ce document n'est pas une télédéclaration officielle. Les impôts et cotisations sur salaires
+        (IRPP retenu, CNSS) ne sont pas inclus.
+    </div>
+
+    <h2>1. Taxe sur la valeur ajoutée (TVA)</h2>
+    {% if d.tva.taxable_base_by_rate %}
+    <table class="rates">
+        <thead>
+            <tr><th>Taux</th><th class="num">Base HT</th><th class="num">TVA</th></tr>
+        </thead>
+        <tbody>
+            {% for r in d.tva.taxable_base_by_rate %}
+            <tr><td>{{ r.rate_label }}</td><td class="num">{{ r.base|floatformat:3 }}</td><td class="num">{{ r.vat|floatformat:3 }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    <table class="kv" style="margin-top:8px;">
+        <tr><td>TVA collectée (ventes)</td><td>{{ d.tva.collected|floatformat:3 }}</td></tr>
+        <tr><td>TVA déductible (achats)</td><td>{{ d.tva.deductible|floatformat:3 }}</td></tr>
+        {% if d.tva.credit %}
+        <tr><td><strong>Crédit de TVA reportable</strong></td><td><strong>{{ d.tva.credit|floatformat:3 }}</strong></td></tr>
+        {% else %}
+        <tr><td><strong>TVA à payer</strong></td><td><strong>{{ d.tva.payable|floatformat:3 }}</strong></td></tr>
+        {% endif %}
+    </table>
+
+    <h2>2. Droit de timbre</h2>
+    <table class="kv"><tr><td>Droit de timbre collecté sur factures</td><td>{{ d.stamp_duty|floatformat:3 }}</td></tr></table>
+
+    <h2>3. Retenue à la source</h2>
+    <table class="kv">
+        <tr><td>RS opérée sur fournisseurs — <strong>à reverser</strong></td><td><strong>{{ d.withholding_operee|floatformat:3 }}</strong></td></tr>
+        <tr><td>RS subie sur vos encaissements <span class="muted">(crédit, informatif)</span></td><td>{{ d.withholding_subie|floatformat:3 }}</td></tr>
+    </table>
+
+    <h2>4. Taxe de collectivité locale (TCL)</h2>
+    <table class="kv">
+        <tr><td>Base (CA local TTC)</td><td>{{ d.tcl.base_ttc|floatformat:3 }}</td></tr>
+        <tr><td>TCL (0,2 %)</td><td>{{ d.tcl.amount|floatformat:3 }}</td></tr>
+    </table>
+
+    <div class="total">
+        <span class="lbl">Total à payer (hors salaires)</span>
+        <span class="amt">{{ d.total_a_payer|floatformat:3 }} TND</span>
+    </div>
+
+    <div class="foot">
+        {{ company.legal_name|default:company.name }} — Mat. Fisc {{ company.tax_id }} · Aide au calcul générée par l'application.
+    </div>
+</body>
+</html>

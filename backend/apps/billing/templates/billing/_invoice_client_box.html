@@ -1,0 +1,19 @@
+{# Cartouche client : identité, coordonnées et références fiscales. #}
+{% if pdf.show_client_box %}
+<div class="box box-client">
+    <table class="fields">
+        <tr><td class="label">{{ pdf.labels.client }} :</td><td colspan="3">{{ invoice.contact.customer_code|default:"" }}</td></tr>
+        <tr><td class="label">{{ pdf.labels.client_name }} :</td><td colspan="3"><strong>{{ invoice.contact.name }}</strong></td></tr>
+        <tr><td class="label">{{ pdf.labels.address }} :</td><td colspan="3">{{ invoice.contact.get_primary_address|default:"" }}</td></tr>
+        <tr>
+            <td class="label">{{ pdf.labels.phone }} :</td><td>{{ invoice.contact.phone|default:"" }}</td>
+            <td class="label2">{{ pdf.labels.fax }} :</td><td>{{ invoice.contact.fax|default:"" }}</td>
+        </tr>
+        <tr>
+            <td class="label">{{ pdf.labels.client_tax_id }} :</td><td>{{ invoice.contact.fiscal_data.unique_identifier|default:"" }}</td>
+            <td class="label2">{{ pdf.labels.exoneration }} :</td><td>{{ exoneration|default:"" }}</td>
+        </tr>
+        <tr><td class="label">{{ pdf.labels.purchase_order }} :</td><td colspan="3">{{ bc_number|default:"" }}</td></tr>
+    </table>
+</div>
+{% endif %}

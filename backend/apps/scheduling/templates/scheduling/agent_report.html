@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { size: A4; margin: 1.4cm; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #1f2937; }
+    .top { display: flex; justify-content: space-between; border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 16px; }
+    .brand { font-size: 18pt; font-weight: 800; color: #E2001A; }
+    .brand small { display: block; font-size: 8pt; color: #6b7280; font-weight: normal; letter-spacing: 1px; }
+    h1 { font-size: 16pt; margin: 0; color: #111827; }
+    .muted { color: #6b7280; font-size: 9pt; }
+    .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; width: 30%; }
+    .card .lbl { font-size: 8pt; color: #6b7280; }
+    .card .val { font-size: 14pt; font-weight: 700; }
+    h3 { font-size: 11pt; margin: 18px 0 6px; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    th { background: #f8fafc; text-align: left; padding: 5px 7px; font-size: 8.5pt; color: #374151; border-bottom: 1px solid #e5e7eb; }
+    td { padding: 5px 7px; font-size: 8.5pt; border-bottom: 1px solid #f1f5f9; }
+    .r { text-align: right; }
+    .footer { margin-top: 18px; font-size: 8pt; color: #9ca3af; text-align: center; }
+    .logo { max-height: 48px; max-width: 160px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>Fiche équipe</h1>
+      <div class="muted">{{ agent_name }}{% if agent_email %} · {{ agent_email }}{% endif %}</div>
+      <div class="muted">Période : {{ period.start|date:"d/m/Y" }} → {{ period.end|date:"d/m/Y" }}</div>
+    </div>
+    <div class="brand">{% if company_logo %}<img class="logo" src="{{ company_logo }}" alt="Logo">{% else %}{{ company.name }}{% endif %}{% if company_logo %}<small>{{ company.name }}</small>{% endif %}</div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="lbl">Passages</div><div class="val">{{ totals.visits }}</div></div>
+    <div class="card"><div class="lbl">Terminés</div><div class="val">{{ totals.completed }}</div></div>
+    <div class="card"><div class="lbl">Non pointés</div><div class="val">{{ totals.not_pointed }}</div></div>
+    <div class="card"><div class="lbl">Temps total</div><div class="val">{{ totals_time }}</div></div>
+    <div class="card"><div class="lbl">Durée moyenne</div><div class="val">{{ totals_avg }}</div></div>
+    <div class="card"><div class="lbl">Taux complétion</div><div class="val">{{ totals.completion_rate }}%</div></div>
+  </div>
+
+  <h3>Produits utilisés</h3>
+  <table>
+    <thead><tr><th>Produit</th><th class="r">Quantité totale</th><th class="r">Nb passages</th></tr></thead>
+    <tbody>
+      {% for p in products %}
+        <tr><td>{{ p.article_name }}</td><td class="r">{{ p.total_quantity }}</td><td class="r">{{ p.occurrences }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="muted">Aucun produit sur la période.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>Clients visités</h3>
+  <table>
+    <thead><tr><th>Client</th><th class="r">Visites</th><th class="r">Temps</th></tr></thead>
+    <tbody>
+      {% for c in by_client %}
+        <tr><td>{{ c.client_name }}</td><td class="r">{{ c.visits }}</td><td class="r">{{ c.time }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="muted">Aucun client.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>Détail des passages</h3>
+  <table>
+    <thead><tr><th>Date</th><th>Heure</th><th>Client</th><th>Site</th><th class="r">Durée</th><th>Statut</th><th>Produits</th></tr></thead>
+    <tbody>
+      {% for p in passages %}
+        <tr>
+          <td>{{ p.date|date:"d/m/Y" }}</td><td>{{ p.start_time }}</td><td>{{ p.client }}</td><td>{{ p.site }}</td>
+          <td class="r">{{ p.duration }}</td><td>{{ p.status }}</td><td>{{ p.products }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="muted">Aucun passage sur la période.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="footer">Document généré le {{ generated_at|date:"d/m/Y H:i" }} — Mizan</div>
+</body>
+</html>

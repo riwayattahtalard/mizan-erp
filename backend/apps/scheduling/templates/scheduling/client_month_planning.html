@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { size: A4; margin: 1.5cm; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #1f2937; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2563eb; padding-bottom: 8px; margin-bottom: 14px; }
+    h1 { font-size: 16pt; margin: 0; color: #111827; }
+    .muted { color: #6b7280; font-size: 9pt; }
+    .client { font-size: 11pt; font-weight: 700; margin-bottom: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th { background: #f1f5f9; text-align: left; padding: 6px 8px; font-size: 9pt; color: #374151; border-bottom: 1px solid #d1d5db; }
+    td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
+    tr:nth-child(even) td { background: #fafafa; }
+    .footer { margin-top: 14px; font-size: 8pt; color: #9ca3af; text-align: center; }
+    .logo { max-height: 48px; max-width: 160px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>Planning d'intervention — {{ month_label }}</h1>
+      <div class="muted">Mis à jour le {{ updated }}</div>
+    </div>
+    <div class="muted" style="text-align:right">
+      {% if company_logo %}<img class="logo" src="{{ company_logo }}" alt="Logo"><br>{% endif %}
+      <b>{{ company.legal_name|default:company.name }}</b>
+      {% if company.phone %}<br>{{ company.phone }}{% endif %}
+      {% if company.email %}<br>{{ company.email }}{% endif %}
+    </div>
+  </div>
+
+  <div class="client">{{ client.name }}</div>
+  <div class="muted">{{ rows|length }} passage(s) prévu(s)</div>
+
+  <table>
+    <tr><th style="width:18%">Jour</th><th style="width:20%">Date</th><th style="width:22%">Horaire</th><th>Site</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.weekday }}</td><td>{{ r.date|date:"d/m/Y" }}</td><td>{{ r.time }}</td><td>{{ r.site }}</td></tr>
+    {% endfor %}
+  </table>
+
+  <div class="footer">Généré le {{ generated_at|date:"d/m/Y H:i" }} — planning susceptible d'évoluer, la version la plus récente fait foi.</div>
+</body>
+</html>

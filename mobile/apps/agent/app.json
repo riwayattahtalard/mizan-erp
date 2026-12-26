@@ -1,0 +1,79 @@
+{
+  "expo": {
+    "name": "Mizan Terrain",
+    "slug": "mizan-terrain",
+    "version": "2.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "mizanterrain",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D5C56"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "bundleIdentifier": "tn.mizan.agent",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "L'application utilise la caméra pour scanner le QR code des clients (pointage entrée/sortie)."
+      }
+    },
+    "android": {
+      "package": "tn.mizan.agent",
+      "versionCode": 23,
+      "googleServicesFile": "./google-services.json",
+      "permissions": [
+        "CAMERA",
+        "VIBRATE",
+        "REQUEST_INSTALL_PACKAGES",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Autoriser Mizan Terrain à utiliser la caméra pour scanner les QR codes clients."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Autoriser Mizan Terrain à relever la position du site lors du pointage, pour optimiser les tournées."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#14B8A6"
+        }
+      ],
+      "expo-asset",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Autoriser Mizan Terrain à utiliser le micro pour les messages vocaux."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Autoriser Mizan Terrain à accéder à vos photos pour définir votre photo de profil."
+        }
+      ],
+      "@config-plugins/react-native-webrtc"
+    ]
+  }
+}

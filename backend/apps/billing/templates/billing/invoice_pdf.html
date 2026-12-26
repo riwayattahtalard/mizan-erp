@@ -1,0 +1,314 @@
+{% load billing_extras %}<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{% if invoice.document_type == 'credit_note' %}{{ pdf.labels.credit_note_number }}{% else %}{{ pdf.labels.invoice_number }}{% endif %} {{ invoice.invoice_number }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: {{ pdf.margin_top }}cm {{ pdf.margin_right }}cm {{ pdf.margin_bottom }}cm {{ pdf.margin_left }}cm;
+        }
+        body {
+            font-family: {{ pdf.font_family }};
+            font-size: {{ pdf.base_font_size }}pt;
+            color: {{ pdf.text_color }};
+            margin: 0;
+        }
+        .clear { clear: both; }
+        .ta-r { text-align: right; }
+        .ta-c { text-align: center; }
+
+        /* ---- En-tête : logo + raison sociale ---- */
+        .top { width: 100%; margin-bottom: 18px; text-align: {{ pdf.logo_position }}; }
+        .top .logo { display: inline-block; vertical-align: middle; }
+        .top .brand { display: inline-block; vertical-align: middle; padding: 0 14px; }
+        .top .brand .name { letter-spacing: 0.5px; }
+
+        /* ---- Bandeau haut : cartouche n°/date, banque, client ---- */
+        table.head { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        table.head > tbody > tr > td { vertical-align: top; padding: 0; width: 48%; }
+        table.head > tbody > tr > td.gutter { width: 4%; padding: 0; }
+
+        table.docref { border-collapse: collapse; width: 100%; }
+        table.docref th, table.docref td {
+            border: {{ pdf.box_border_css }};
+            padding: 5px 10px;
+            text-align: center;
+        }
+        table.docref th { background-color: {{ pdf.table_header_bg }}; }
+
+        .box { border: {{ pdf.box_border_css }}; padding: 6px 9px; }
+        .box-bank { margin-top: 12px; }
+        table.fields { width: 100%; border-collapse: collapse; }
+        table.fields td { padding: 2px 0; vertical-align: top; line-height: 1.45; }
+        table.fields td.label { font-weight: bold; white-space: nowrap; padding-right: 6px; width: 1%; }
+        table.fields td.label2 { font-weight: bold; white-space: nowrap; padding: 2px 6px 2px 14px; width: 1%; }
+
+        .pay-qr { margin-top: 8px; line-height: 1.1; }
+        .pay-qr img { width: 1.7cm; height: 1.7cm; display: block; }
+        .pay-qr-cap { font-size: 7pt; color: #6b7280; }
+        table.bank-layout { width: 100%; border-collapse: collapse; }
+        table.bank-layout > tbody > tr > td { padding: 0; vertical-align: middle; }
+        td.bank-qr { width: 2.1cm; padding-left: 8px !important; text-align: center; line-height: 1.1; }
+        td.bank-qr img { width: 1.7cm; height: 1.7cm; display: block; margin: 0 auto 2px; }
+
+        /* ---- Lignes de la facture ---- */
+        .items-area { min-height: {{ pdf.items_min_height }}cm; }
+        table.items { width: 100%; }
+        table.items thead th {
+            background-color: {{ pdf.table_header_bg }};
+            padding: {{ pdf.table_cell_padding }}px 8px;
+        }
+        table.items tbody td { padding: {{ pdf.table_cell_padding }}px 8px; vertical-align: top; }
+        table.items tbody tr { page-break-inside: avoid; }
+        table.items tbody tr.odd td { background-color: {{ pdf.zebra_css }}; }
+
+        /* ---- Bas de page : taxes / totaux / net à payer ---- */
+        table.bottom { width: 100%; border-collapse: collapse; margin-top: 14px; page-break-inside: avoid; }
+        table.bottom > tbody > tr > td { vertical-align: top; padding: 0; }
+        table.bottom > tbody > tr > td.gutter { width: 2%; }
+
+        table.grid { width: 100%; font-size: 8pt; }
+        table.grid th, table.grid td { padding: {{ pdf.table_cell_padding }}px 7px; white-space: nowrap; }
+        table.grid th { background-color: {{ pdf.table_header_bg }}; text-align: center; }
+        table.grid td { text-align: right; }
+        table.grid td.code { text-align: left; }
+        table.grid tr.total-row td { font-weight: bold; }
+
+        table.net-table { width: 100%; font-size: 8pt; }
+        table.net-table th, table.net-table td { padding: {{ pdf.table_cell_padding }}px 7px; text-align: center; }
+        table.net-table th { background-color: {{ pdf.table_header_bg }}; }
+
+        .amount-words { padding: 7px 8px; line-height: 1.5; }
+        .doc-notes { margin-top: 10px; line-height: 1.5; }
+        .doc-notes div + div { margin-top: 4px; }
+
+        {% if pdf.table_style == 'blocks' %}
+        /* Pavés séparés par du blanc (maquette papier). */
+        table.items { border-collapse: separate; border-spacing: 2px 0; }
+        table.grid, table.net-table { border-collapse: separate; border-spacing: 2px; }
+        table.grid td { background-color: {{ pdf.table_cell_bg }}; }
+        table.grid tr.total-row td, table.net-table td { background-color: {{ pdf.table_total_bg }}; }
+        .amount-words { background-color: {{ pdf.table_cell_bg }}; margin: 2px; }
+        {% elif pdf.table_style == 'grid' %}
+        /* Filets sur toutes les cellules. */
+        table.items, table.grid, table.net-table { border-collapse: collapse; }
+        table.items thead th, table.items tbody td,
+        table.grid th, table.grid td,
+        table.net-table th, table.net-table td { border: {{ pdf.table_border_css }}; }
+        table.grid tr.total-row td, table.net-table td { background-color: {{ pdf.table_total_bg }}; }
+        .amount-words { border: {{ pdf.table_border_css }}; border-top: none; }
+        {% elif pdf.table_style == 'lines' %}
+        /* Filets horizontaux uniquement. */
+        table.items, table.grid, table.net-table { border-collapse: collapse; }
+        table.items thead th { border-top: {{ pdf.table_border_css }}; border-bottom: {{ pdf.table_border_css }}; }
+        table.items tbody td { border-bottom: {{ pdf.table_border_css }}; }
+        table.grid th, table.grid td,
+        table.net-table th, table.net-table td { border-bottom: {{ pdf.table_border_css }}; }
+        table.grid tr.total-row td, table.net-table td { background-color: {{ pdf.table_total_bg }}; }
+        .amount-words { border-bottom: {{ pdf.table_border_css }}; }
+        {% else %}
+        /* Aucun filet ni pavé : seules les couleurs de fond choisies subsistent. */
+        table.items, table.grid, table.net-table { border-collapse: collapse; }
+        {% endif %}
+
+        /* ---- Pied de page ---- */
+        .ttn-block { margin-top: 10px; font-size: 7.5pt; color: #374151; }
+        .ttn-block img { width: 2.2cm; height: 2.2cm; float: left; margin-right: 8px; }
+        .ttn-block .ttn-ref { font-weight: bold; }
+        .footer {
+            /* Ancré à 0,5 cm du bord de la feuille : la case d'émargement, plus
+               haute que le bloc de contacts, reste entièrement dans la marge
+               basse et ne recouvre pas la dernière ligne de la facture. */
+            position: fixed;
+            bottom: calc(0.5cm - {{ pdf.margin_bottom }}cm);
+            left: 0;
+            right: 0;
+        }
+        .footer .contact { float: left; width: {{ pdf.footer_contact_width }}%; line-height: 1.6; }
+        .footer .contact .label { font-weight: bold; display: inline-block; min-width: 56px; }
+        .footer .sign {
+            float: right;
+            width: {{ pdf.signature_width }}%;
+            height: {{ pdf.signature_height }}cm;
+            border: {{ pdf.box_border_css }};
+            padding: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- En-tête : logo + raison sociale -->
+    <div class="top">
+        <div class="logo">
+            {% if company_logo %}
+                <img src="{{ company_logo }}" style="max-height: {{ pdf.logo_max_height }}px;" alt="Logo">
+            {% else %}
+                <svg width="74" height="74" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="rotate(-6 50 50)">
+                        <rect x="6" y="12" width="88" height="76" rx="6" fill="#E2001A"/>
+                        <text x="50" y="64" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="40" fill="#ffffff" letter-spacing="-2">{{ company.name|slice:":3"|upper }}</text>
+                    </g>
+                </svg>
+            {% endif %}
+        </div>
+        <div class="brand">
+            <div class="name" style="{{ pdf.elements.brand.style }}">{{ company.legal_name|default:company.name }}</div>
+        </div>
+        <div class="clear"></div>
+    </div>
+
+    <!-- Cartouche n°/date + banque d'un côté, client de l'autre -->
+    <table class="head" style="{{ pdf.elements.boxes.style }}">
+        <tr>
+            {% if pdf.client_box_position == 'left' %}
+            <td>{% include "billing/_invoice_client_box.html" %}</td>
+            <td class="gutter"></td>
+            <td>{% include "billing/_invoice_issuer_box.html" %}</td>
+            {% else %}
+            <td>{% include "billing/_invoice_issuer_box.html" %}</td>
+            <td class="gutter"></td>
+            <td>{% include "billing/_invoice_client_box.html" %}</td>
+            {% endif %}
+        </tr>
+    </table>
+
+    <!-- Lignes -->
+    <div class="items-area">
+    <table class="items">
+        <thead>
+            <tr style="{{ pdf.elements.table_header.style }}">
+                {% if pdf.show_item_numbers %}<th style="width: 5%;">{{ pdf.labels.col_item }}</th>{% endif %}
+                <th style="text-align: left;">{{ pdf.labels.col_description }}</th>
+                <th class="ta-r" style="width: 9%;">{{ pdf.labels.col_quantity }}</th>
+                <th class="ta-r" style="width: 12%;">{{ pdf.labels.col_unit_price }}</th>
+                <th class="ta-c" style="width: 8%;">{{ pdf.labels.col_tax }}</th>
+                {% if pdf.show_discount_column %}<th class="ta-r" style="width: 10%;">{{ pdf.labels.col_discount }}</th>{% endif %}
+                <th class="ta-r" style="width: 14%;">{{ pdf.labels.col_net }}</th>
+            </tr>
+        </thead>
+        <tbody style="{{ pdf.elements.table_body.style }}">
+            {% for item in invoice.line_items.all %}
+            <tr class="{% cycle 'odd' 'even' %}">
+                {% if pdf.show_item_numbers %}<td class="ta-c">{{ forloop.counter }}</td>{% endif %}
+                <td>{{ item.description }}</td>
+                <td class="ta-r">{{ item.quantity|tnd_plain }}</td>
+                <td class="ta-r">{{ item.unit_price|tnd_plain }}</td>
+                <td class="ta-c">{{ item.tax_rate|tax_pct_short }}</td>
+                {% if pdf.show_discount_column %}<td class="ta-r">{% if item.discount_amount %}{{ item.discount_amount|tnd_plain }}{% endif %}</td>{% endif %}
+                <td class="ta-r">{{ item.line_total|tnd_plain }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Textes libres : notes de la facture puis mentions de la société -->
+    {% if pdf.show_notes and invoice.notes or pdf.notes_text %}
+    <div class="doc-notes" style="{{ pdf.elements.notes.style }}">
+        {% if pdf.show_notes and invoice.notes %}<div>{{ invoice.notes|linebreaksbr }}</div>{% endif %}
+        {% if pdf.notes_text %}<div>{{ pdf.notes_text|linebreaksbr }}</div>{% endif %}
+    </div>
+    {% endif %}
+
+    </div>
+
+    <!-- Récapitulatif des taxes / totaux / net à payer -->
+    <table class="bottom">
+        <tr>
+            {% if pdf.show_tax_table %}
+            <td style="width: 32%;" >
+                <table class="grid" style="{{ pdf.elements.totals.style }}">
+                    <thead>
+                        <tr style="{{ pdf.elements.table_header.style }}">
+                            <th style="width: 20%;">{{ pdf.labels.tax_code }}</th>
+                            <th style="width: 32%;">{{ pdf.labels.tax_base }}</th>
+                            <th style="width: 16%;">{{ pdf.labels.tax_rate }}</th>
+                            <th style="width: 32%;">{{ pdf.labels.tax_amount }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in tax_rows %}
+                        <tr>
+                            <td class="code">{{ pdf.labels.tax_label }}</td>
+                            <td>{{ row.base|tnd_plain }}</td>
+                            <td class="ta-c">{{ row.rate }}</td>
+                            <td>{{ row.amount|tnd_plain }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="total-row">
+                            <td class="code">{{ pdf.labels.total }}</td>
+                            <td>{{ tax_base_total|tnd_plain }}</td>
+                            <td></td>
+                            <td>{{ tax_amount_total|tnd_plain }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </td>
+            <td class="gutter"></td>
+            {% endif %}
+            <td style="width: {% if pdf.show_tax_table %}47{% else %}81{% endif %}%;">
+                <table class="grid" style="{{ pdf.elements.totals.style }}">
+                    <thead>
+                        <tr style="{{ pdf.elements.table_header.style }}">
+                            <th>{{ pdf.labels.total_ht }}</th>
+                            {% if pdf.show_discount_column %}<th>{{ pdf.labels.total_discount }}</th>{% endif %}
+                            {% if invoice.fodec_amount > 0 %}<th>{{ pdf.labels.fodec }}</th>{% endif %}
+                            <th>{{ pdf.labels.stamp_duty }}</th>
+                            <th>{{ pdf.labels.total_ttc }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>{{ invoice.subtotal_ht|tnd_plain }}</td>
+                            {% if pdf.show_discount_column %}<td>{{ invoice.total_discount|tnd_plain }}</td>{% endif %}
+                            {% if invoice.fodec_amount > 0 %}<td>{{ invoice.fodec_amount|tnd_plain }}</td>{% endif %}
+                            <td>{{ invoice.stamp_duty|tnd_plain }}</td>
+                            <td>{{ invoice.total_amount|tnd_plain }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                {% if pdf.show_amount_words %}
+                <div class="amount-words" style="{{ pdf.elements.amount_words.style }}">
+                    {% if invoice.document_type == 'credit_note' %}{{ pdf.labels.amount_words_credit }}{% else %}{{ pdf.labels.amount_words }}{% endif %}<br>
+                    {{ amount_in_words }}
+                </div>
+                {% endif %}
+            </td>
+            <td class="gutter"></td>
+            <td style="width: 17%;">
+                <table class="net-table">
+                    <tr style="{{ pdf.elements.table_header.style }}"><th>{{ pdf.labels.net_to_pay }}</th></tr>
+                    <tr><td style="{{ pdf.elements.net_amount.style }}">{{ invoice.total_amount|tnd_plain }}</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    {% if ttn_qr %}
+    <!-- Facture électronique : QR légal et référence TTN -->
+    <div class="ttn-block">
+        <img src="{{ ttn_qr }}" alt="QR code TTN" />
+        <div>Facture électronique enregistrée sur la plateforme El Fatoora (Tunisie TradeNet)</div>
+        <div class="ttn-ref">Référence TTN : {{ invoice.ttn_reference }}</div>
+        {% if invoice.ttn_validated_at %}<div>Validée le {{ invoice.ttn_validated_at|date:"d/m/Y H:i" }}</div>{% endif %}
+        <div class="clear"></div>
+    </div>
+    {% endif %}
+
+    <!-- Pied de page -->
+    {% if pdf.show_footer %}
+    <div class="footer">
+        <div class="contact" style="{{ pdf.elements.footer.style }}">
+            <div><span class="label">{{ pdf.labels.footer_address }} :</span> {% if company.street %}{{ company.street }}{% endif %}{% if company.street2 %}, {{ company.street2 }}{% endif %}{% if company.city %} - {{ company.city }}{% endif %}</div>
+            <div><span class="label">{{ pdf.labels.footer_phone }} :</span> {{ company.phone }}{% if company.mobile %} - {{ company.mobile }}{% endif %}</div>
+            <div><span class="label">{{ pdf.labels.footer_web }} :</span> {{ company.website }} &nbsp;&nbsp; <span class="label">{{ pdf.labels.footer_email }} :</span> {{ company.email }}</div>
+            {% if pdf.footer_note %}<div>{{ pdf.footer_note }}</div>{% endif %}
+        </div>
+        {% if pdf.show_signature %}
+        <div class="sign" style="{{ pdf.elements.signature.style }}">{{ pdf.labels.signature }}</div>
+        {% endif %}
+        <div class="clear"></div>
+    </div>
+    {% endif %}
+</body>
+</html>

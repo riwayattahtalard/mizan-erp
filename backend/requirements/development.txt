@@ -1,0 +1,13 @@
+-r base.txt
+
+# Profiler : outil de dev uniquement, ne doit pas être dans l'image de prod.
+django-silk==5.0.4
+
+django-debug-toolbar==4.2.0
+pytest-django==4.5.2
+pytest-cov==4.1.0
+factory-boy==3.3.0
+black==23.10.1
+isort==5.12.0
+flake8==6.1.0
+pre-commit==3.5.0

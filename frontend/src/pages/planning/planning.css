@@ -1,0 +1,119 @@
+/* Thème FullCalendar aligné sur le design de l'application (bleu, arrondi, léger). */
+.mizan-calendar {
+  --fc-border-color: #eef0f3;
+  --fc-today-bg-color: #eff6ff;
+  --fc-now-indicator-color: #dc2626;
+  --fc-page-bg-color: #ffffff;
+  --fc-neutral-bg-color: #f8fafc;
+  font-size: 13px;
+  color: #1f2937;
+}
+
+/* ---- Barre d'outils ---- */
+.mizan-calendar .fc-toolbar.fc-header-toolbar {
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mizan-calendar .fc-toolbar-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #111827;
+  text-transform: capitalize;
+}
+
+/* ---- Boutons ---- */
+.mizan-calendar .fc .fc-button {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #374151;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: capitalize;
+  padding: 0.4rem 0.75rem;
+  box-shadow: none;
+  transition: all 0.15s ease;
+}
+.mizan-calendar .fc .fc-button:hover {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+.mizan-calendar .fc .fc-button:focus {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+.mizan-calendar .fc .fc-button-primary:not(:disabled).fc-button-active,
+.mizan-calendar .fc .fc-button-primary:not(:disabled):active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+.mizan-calendar .fc .fc-today-button:disabled {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #2563eb;
+  opacity: 1;
+}
+/* Groupes de boutons : coins arrondis homogènes */
+.mizan-calendar .fc .fc-button-group > .fc-button:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.mizan-calendar .fc .fc-button-group > .fc-button:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; }
+
+/* ---- En-têtes de colonnes (jours) ---- */
+.mizan-calendar .fc-col-header-cell {
+  background: #f8fafc;
+  padding: 8px 0;
+}
+.mizan-calendar .fc-col-header-cell-cushion {
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  padding: 4px;
+}
+.mizan-calendar .fc-day-today .fc-col-header-cell-cushion { color: #2563eb; }
+
+/* Numéros de jour (mois) */
+.mizan-calendar .fc-daygrid-day-number { color: #374151; font-weight: 600; font-size: 0.8rem; padding: 6px; }
+.mizan-calendar .fc-day-today .fc-daygrid-day-number {
+  background: #2563eb; color: #fff; border-radius: 9999px;
+  width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  margin: 4px;
+}
+
+/* ---- Créneaux horaires ---- */
+.mizan-calendar .fc-timegrid-slot { height: 2.4em; }
+.mizan-calendar .fc-timegrid-axis-cushion,
+.mizan-calendar .fc-timegrid-slot-label-cushion { color: #9ca3af; font-size: 0.72rem; }
+
+/* ---- Événements ---- */
+.mizan-calendar .fc-event {
+  border: none;
+  border-radius: 8px;
+  padding: 2px 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  font-size: 0.74rem;
+}
+.mizan-calendar .fc-event:hover { filter: brightness(0.94); }
+.mizan-calendar .fc-event .fc-event-main { padding: 1px 4px; }
+.mizan-calendar .fc-timegrid-event { border-radius: 8px; }
+.mizan-calendar .fc-daygrid-dot-event:hover { background: transparent; }
+/* Vue Mois : événements affichés en blocs colorés (texte blanc lisible) */
+.mizan-calendar .fc-daygrid-block-event { color: #fff; }
+.mizan-calendar .fc-daygrid-block-event .mizan-evt-sub,
+.mizan-calendar .fc-daygrid-block-event .mizan-evt-time { opacity: 0.92; }
+
+/* Contenu d'événement personnalisé */
+.mizan-evt { display: flex; flex-direction: column; line-height: 1.15; overflow: hidden; }
+.mizan-evt-time { font-weight: 700; opacity: 0.95; }
+.mizan-evt-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mizan-evt-sub { font-size: 0.68rem; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Vue liste (agenda) ---- */
+.mizan-calendar .fc-list { border-radius: 10px; overflow: hidden; }
+.mizan-calendar .fc-list-day-cushion { background: #f8fafc; }
+.mizan-calendar .fc-list-event:hover td { background: #eff6ff; }
+
+/* Indicateur "maintenant" plus visible */
+.mizan-calendar .fc-timegrid-now-indicator-arrow { display: none; }

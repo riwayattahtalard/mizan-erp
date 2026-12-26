@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { size: A4 landscape; margin: 1cm; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #1f2937; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2563eb; padding-bottom: 6px; margin-bottom: 8px; }
+    h1 { font-size: 15pt; margin: 0; color: #111827; }
+    .muted { color: #6b7280; font-size: 8.5pt; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th { background: #f1f5f9; padding: 4px; font-size: 8pt; color: #374151; border: 1px solid #d1d5db; }
+    td { border: 1px solid #d1d5db; vertical-align: top; padding: 3px; height: 2.6cm; }
+    td.out { background: #f9fafb; color: #9ca3af; }
+    .num { font-weight: 700; font-size: 9pt; margin-bottom: 2px; }
+    .v { border-left: 3px solid #2563eb; background: #eff6ff; padding: 1px 3px; margin-bottom: 2px; font-size: 7pt; line-height: 1.25; }
+    .v.in_progress { border-color: #ea580c; background: #fff7ed; }
+    .v.done { border-color: #16a34a; background: #f0fdf4; }
+    .v b { font-weight: 700; }
+    .site { color: #6b7280; }
+    .footer { margin-top: 6px; font-size: 7pt; color: #9ca3af; text-align: center; }
+    .logo { max-height: 48px; max-width: 160px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>Planning {{ month_label }}</h1>
+      <div class="muted">Équipe : {{ agent_name }} · {{ total }} passage(s)</div>
+    </div>
+    <div class="muted" style="text-align:right">
+      {% if company_logo %}<img class="logo" src="{{ company_logo }}" alt="Logo"><br>{% endif %}
+      {{ company.name }}
+    </div>
+  </div>
+
+  <table>
+    <tr>{% for wd in weekdays %}<th>{{ wd }}</th>{% endfor %}</tr>
+    {% for week in weeks %}
+    <tr>
+      {% for cell in week %}
+      <td class="{% if not cell.in_month %}out{% endif %}">
+        <div class="num">{{ cell.day.day }}</div>
+        {% if cell.in_month %}
+          {% for v in cell.visits %}
+          <div class="v {{ v.status }}"><b>{{ v.time }}</b> {{ v.client }}{% if v.site %} <span class="site">· {{ v.site }}</span>{% endif %}</div>
+          {% endfor %}
+        {% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+
+  <div class="footer">Généré le {{ generated_at|date:"d/m/Y H:i" }}</div>
+</body>
+</html>

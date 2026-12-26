@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 152" role="img" aria-label="Mizan — ERP de gestion">
+  <defs>
+    <linearGradient id="mizan-logo-g" x1="80" y1="10" x2="140" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="55%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#FFC94A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- marque : grille 64 remise à l'échelle 1.25 → 80 × 80 -->
+  <g transform="translate(70 0) scale(1.25)">
+    <rect width="64" height="64" rx="16" fill="#0B1220"/>
+    <g fill="none" stroke="url(#mizan-logo-g)" stroke-width="3.4" stroke-linecap="round">
+      <path d="M32 19v23"/>
+      <path d="M23 49h18"/>
+      <path d="M14 37.2 50 26.8"/>
+    </g>
+    <circle cx="14" cy="37.2" r="5.2" fill="#2DD4BF"/>
+    <circle cx="50" cy="26.8" r="5.2" fill="#FFC94A"/>
+    <circle cx="32" cy="18.4" r="3.6" fill="#F4F8FD"/>
+  </g>
+
+  <!-- nom -->
+  <text x="110" y="123" text-anchor="middle"
+        font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
+        font-weight="700" font-size="42" letter-spacing="-1.6" fill="#0B1220">Mizangestion</text>
+
+  <!-- accroche -->
+  <text x="110" y="146" text-anchor="middle"
+        font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
+        font-weight="600" font-size="10" letter-spacing="3.2" fill="#7B8AA4">ERP DE GESTION</text>
+</svg>

@@ -1,0 +1,184 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: mizan_erp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mizan_erp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: mizan_erp_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Django Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: mizan_erp_backend
+    restart: unless-stopped
+    environment:
+      - DEBUG=True
+      - DJANGO_SETTINGS_MODULE=config.settings.development
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=mizan_erp
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - REDIS_URL=redis://redis:6379/1
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      # Assistant IA. Sur Mac, Ollama tourne en natif sur l'hôte (seul moyen
+      # d'utiliser le GPU Metal : Docker Desktop ne le passe pas au conteneur).
+      # Sur une machine Linux à GPU, remplacer par http://ollama:11434/v1 et
+      # démarrer la pile avec « --profile ai ».
+      - AI_ENABLED=${AI_ENABLED:-False}
+      - AI_BASE_URL=${AI_BASE_URL:-http://host.docker.internal:11434/v1}
+      - AI_MODEL=${AI_MODEL:-qwen3:4b}
+      - AI_MODEL_FAST=${AI_MODEL_FAST:-}
+      - AI_TIMEOUT=${AI_TIMEOUT:-180}
+    extra_hosts:
+      # Permet au conteneur de joindre l'Ollama natif de l'hôte (Linux ; sur
+      # Mac et Windows, Docker Desktop fournit déjà ce nom).
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./backend:/app
+      - backend_static:/app/staticfiles
+      - backend_media:/app/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: mizan_erp_frontend
+    restart: unless-stopped
+    environment:
+      - VITE_API_URL=http://localhost:8000/api/v1
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    command: npm run dev
+
+  # Celery Worker
+  celery:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: mizan_erp_celery
+    restart: unless-stopped
+    environment:
+      - DEBUG=True
+      - DJANGO_SETTINGS_MODULE=config.settings.development
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=mizan_erp
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - REDIS_URL=redis://redis:6379/1
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A config worker -B -l info
+
+  # Nginx (Production)
+  nginx:
+    image: nginx:alpine
+    container_name: mizan_erp_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - backend_static:/var/www/static
+      - backend_media:/var/www/media
+    depends_on:
+      - backend
+      - frontend
+    profiles:
+      - production
+
+  # Moteur d'inférence de l'assistant IA (profil « ai »).
+  #
+  # ⚠️ À NE PAS UTILISER SUR MAC : Docker Desktop ne donne pas accès au GPU
+  # Metal, le modèle tournerait sur le CPU (~5x plus lent). Sur Mac, gardez
+  # Ollama natif sur l'hôte — le backend le joint via host.docker.internal.
+  #
+  # Ce service est fait pour la machine Linux à GPU NVIDIA (RTX) :
+  #     docker compose --profile ai up -d
+  # et sur cette machine, AI_BASE_URL=http://ollama:11434/v1
+  ollama:
+    image: ollama/ollama:latest
+    container_name: mizan_erp_ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    profiles:
+      - ai
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  postgres_data:
+  redis_data:
+  backend_static:
+  backend_media:
+  ollama_models:
+
+
+networks:
+  default:
+    name: mizan_erp_network

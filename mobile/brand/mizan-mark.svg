@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mizan">
+  <defs>
+    <linearGradient id="mizan-mark-g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="55%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#FFC94A"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0B1220"/>
+  <g fill="none" stroke="url(#mizan-mark-g)" stroke-width="3.4" stroke-linecap="round">
+    <path d="M32 19v23"/>
+    <path d="M23 49h18"/>
+    <path d="M14 37.2 50 26.8"/>
+  </g>
+  <circle cx="14" cy="37.2" r="5.2" fill="#2DD4BF"/>
+  <circle cx="50" cy="26.8" r="5.2" fill="#FFC94A"/>
+  <circle cx="32" cy="18.4" r="3.6" fill="#F4F8FD"/>
+</svg>

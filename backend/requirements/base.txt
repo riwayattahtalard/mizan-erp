@@ -1,0 +1,58 @@
+Django==5.2.17
+djangorestframework==3.17.2
+django-cors-headers==4.3.1
+django-filter==23.3
+django-extensions==3.2.3
+psycopg2-binary==2.9.10
+celery==5.3.4
+# Dépendance transitive de celery épinglée : kombu 5.7 exige redis-py >= 6.1 et
+# fait planter le worker (VersionMismatch) avec le redis==5.0.1 ci-dessous.
+kombu==5.3.4
+redis==5.0.1
+django-environ==0.11.2
+Pillow==12.3.0
+djangorestframework-simplejwt==5.5.1
+django-ratelimit==4.1.0
+gunicorn==23.0.0
+whitenoise==6.6.0
+drf-yasg==1.21.7
+django-storages==1.14.2
+boto3==1.43.103
+python-dateutil==2.8.2
+channels==4.0.0
+channels-redis==4.1.0
+daphne==4.2.2
+weasyprint
+openpyxl==3.1.2
+qrcode==7.4.2
+ortools==9.15.6755
+
+# OCR factures fournisseurs : texte natif des PDF via PyMuPDF, repli OCR via
+# Tesseract (nécessite le binaire tesseract-ocr + tesseract-ocr-fra en prod).
+pymupdf==1.28.0
+pytesseract==0.3.13
+google-auth==2.35.0
+requests==2.33.0
+django-axes==8.3.1
+
+# Chiffrement des colonnes sensibles (AES-256-GCM) : apps/core/crypto.py.
+# Déjà tiré comme dépendance indirecte (autobahn, pyOpenSSL), mais désormais
+# utilisé directement — donc épinglé ici.
+cryptography==50.0.0
+
+# Facture électronique TTN (apps/billing/einvoice) : canonicalisation XML et
+# validation XSD du TEIF (lxml), structures ASN.1 de la signature XAdES —
+# jetons d'horodatage RFC 3161, IssuerSerialV2 (asn1crypto, pur Python).
+lxml==6.1.0
+asn1crypto==1.5.1
+# Signatures CAdES / PAdES / conteneurs ASiC (apps/billing/einvoice/formats.py).
+pyhanko==0.37.0
+# Parseur XML durci (import Odoo en XML-RPC).
+defusedxml==0.7.1
+# Dépendance transitive (requests, botocore) épinglée : les versions < 2.7
+# portent des vulnérabilités signalées par pip-audit (26/09/2026).
+urllib3==2.7.0
+
+# Société de démonstration (seed_showcase_demo) : jeux de données réalistes
+# présentés aux prospects. Petit paquet pur Python.
+Faker==30.8.2

@@ -1,0 +1,309 @@
+{% load billing_extras %}<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Devis {{ order.order_number }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: {{ pdf.margin_top }}cm {{ pdf.margin_right }}cm {{ pdf.margin_bottom }}cm {{ pdf.margin_left }}cm;
+        }
+        body {
+            font-family: {{ pdf.font_family }};
+            font-size: {{ pdf.base_font_size }}pt;
+            color: #4d4d4d;
+            margin: 0;
+        }
+        .clear { clear: both; }
+
+        /* ---- Header ---- */
+        .top {
+            width: 100%;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 12px;
+            margin-bottom: 24px;
+            text-align: {{ pdf.logo_position }};
+        }
+        .top .logo { display: inline-block; vertical-align: middle; }
+        .top .brand { display: inline-block; vertical-align: middle; padding: 0 14px; }
+        .top .brand .name {
+            font-size: 15pt;
+            letter-spacing: 1px;
+            color: {{ pdf.brand_color }};
+            font-weight: bold;
+        }
+
+        /* ---- Parties block (bank + client) ---- */
+        table.parties {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 18px;
+            font-size: 8.5pt;
+        }
+        table.parties td {
+            vertical-align: top;
+            width: 50%;
+            padding: 0 0 0 0;
+            line-height: 1.9;
+        }
+        table.parties td.right { padding-left: 24px; }
+        table.parties .label { font-weight: bold; color: #4d4d4d; }
+
+        /* ---- Title ---- */
+        h1.doc-title {
+            font-size: 18pt;
+            font-weight: normal;
+            color: {{ pdf.accent_color }};
+            margin: 6px 0 4px 0;
+        }
+
+        /* ---- Date row ---- */
+        table.dates {
+            width: 100%;
+            border-collapse: collapse;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 0;
+        }
+        table.dates td { padding: 4px 0 8px 0; width: 50%; }
+        table.dates .label { font-weight: bold; }
+
+        /* ---- Items table ---- */
+        table.items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 0;
+        }
+        table.items thead th {
+            border-top: 1px solid {{ pdf.accent_color }};
+            border-bottom: 1px solid {{ pdf.accent_color }};
+            padding: 7px 8px;
+            font-size: 8pt;
+            font-weight: bold;
+            color: {{ pdf.accent_color }};
+        }
+        table.items tbody td {
+            border-bottom: 1px solid #e6e6e6;
+            padding: 7px 8px;
+            vertical-align: top;
+        }
+        table.items tbody td.amount { background-color: #f4f4f4; }
+        .items-spacer td { height: 120px; border-bottom: 1px solid #e6e6e6; }
+        .items-spacer td.amount { background-color: #f4f4f4; }
+        .ta-r { text-align: right; }
+        .ta-c { text-align: center; }
+
+        /* ---- Lower section: taxes (left) + totals (right) ---- */
+        .lower { width: 100%; margin-top: 18px; }
+        .lower .taxes { float: left; width: 46%; }
+        .lower .totals { float: right; width: 46%; }
+
+        table.tax-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #cccccc;
+            font-size: 8pt;
+        }
+        table.tax-table th {
+            background-color: #fafafa;
+            border: 1px solid #cccccc;
+            padding: 6px 8px;
+            font-weight: bold;
+            text-align: left;
+        }
+        table.tax-table td {
+            border: 1px solid #cccccc;
+            padding: 6px 8px;
+        }
+
+        table.totals-table { width: 100%; border-collapse: collapse; }
+        table.totals-table td { padding: 7px 10px; }
+        table.totals-table .label { color: #4d4d4d; }
+        table.totals-table .row-line td { background-color: #f4f4f4; }
+        table.totals-table .row-total td {
+            border-top: 2px solid #4d4d4d;
+            font-weight: bold;
+            font-size: 10pt;
+        }
+
+        /* ---- Amount in words ---- */
+        .amount-words {
+            clear: both;
+            padding-top: 26px;
+            font-weight: bold;
+        }
+
+        /* ---- Footer ---- */
+        .footer {
+            position: fixed;
+            bottom: -{{ pdf.footer_offset }}cm;
+            left: 0;
+            right: 0;
+            font-size: 8pt;
+            color: #4d4d4d;
+        }
+        .footer .contact { float: left; width: 78%; line-height: 1.4; }
+        .footer .sign { float: right; width: 20%; text-align: right; padding-top: 4px; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="top">
+        <div class="logo">
+            {% if company_logo %}
+                <img src="{{ company_logo }}" style="max-height: {{ pdf.logo_max_height }}px;" alt="Logo">
+            {% else %}
+                <svg width="74" height="74" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="rotate(-6 50 50)">
+                        <rect x="6" y="12" width="88" height="76" rx="6" fill="#E2001A"/>
+                        <text x="50" y="64" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="40" fill="#ffffff" letter-spacing="-2">{{ company.name|slice:":3"|upper }}</text>
+                    </g>
+                </svg>
+            {% endif %}
+        </div>
+        <div class="brand">
+            <div class="name" style="{{ pdf.elements.brand.style }}">{{ company.legal_name|default:company.name }}</div>
+        </div>
+        <div class="clear"></div>
+    </div>
+
+    <!-- Bank (issuer) + Client -->
+    <table class="parties">
+        <tr>
+            <td class="left">
+                {% if pdf.show_bank %}
+                {% if company.bank_name %}<div><span class="label">Banque:</span> {{ company.bank_name }}</div>{% endif %}
+                {% if company.bank_agency %}<div><span class="label">Agence:</span> {{ company.bank_agency }}</div>{% endif %}
+                {% if company.bank_rib %}<div><span class="label">C.C.B:</span> {{ company.bank_rib }}</div>{% endif %}
+                {% endif %}
+                {% if company.registration_number %}<div><span class="label">R.C:</span> {{ company.registration_number }}</div>{% endif %}
+                <div><span class="label">Mat.Fisc:</span> {{ company.tax_id }}</div>
+            </td>
+            <td class="right">
+                <div><span class="label">Client:</span> {{ order.contact.customer_code|default:"" }}</div>
+                <div><span class="label">Raison sociale:</span> {{ order.contact.name }}</div>
+                <div><span class="label">Adresse:</span> {{ order.contact.get_primary_address|default:order.contact.name }}</div>
+                <div><span class="label">Tél:</span> {{ order.contact.phone|default:"" }}</div>
+                <div><span class="label">Mat.Fisc:</span> {{ order.contact.fiscal_data.unique_identifier|default:"0000" }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Title -->
+    <h1 class="doc-title" style="{{ pdf.elements.doc_title.style }}">Devis {{ order.order_number }}</h1>
+
+    <!-- Dates -->
+    <table class="dates">
+        <tr>
+            <td><span class="label">Date du devis :</span> {{ order.order_date|date:"d/m/Y" }}</td>
+            <td><span class="label">Valable jusqu'au :</span> {{ order.validity_date|date:"d/m/Y" }}</td>
+        </tr>
+    </table>
+
+    <!-- Items -->
+    <table class="items">
+        <thead>
+            <tr>
+                <th style="text-align: left;">DESCRIPTION</th>
+                <th class="ta-r" style="width: 16%;">QUANTITÉ</th>
+                <th class="ta-r" style="width: 18%;">PRIX UNITAIRE HT</th>
+                <th class="ta-r" style="width: 10%;">TAXES</th>
+                <th class="ta-r" style="width: 18%;">MONTANT NET</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.line_items.all %}
+            <tr>
+                <td>{{ item.description }}</td>
+                <td class="ta-r">{{ item.quantity|tnd_plain }}</td>
+                <td class="ta-r">{{ item.unit_price|tnd_plain }}</td>
+                <td class="ta-r">{{ item.tax_rate|tax_pct }}</td>
+                <td class="ta-r amount">{{ item.line_total|tnd }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="items-spacer">
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td class="amount"></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Taxes (left) + Totals (right) -->
+    <div class="lower">
+        <div class="taxes">
+            <table class="tax-table">
+                <thead>
+                    <tr>
+                        <th>TAXES</th>
+                        <th class="ta-r">BASE</th>
+                        <th class="ta-r">MONTANT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in tax_rows %}
+                    <tr>
+                        <td>{{ row.label }}</td>
+                        <td class="ta-r">{{ row.base|tnd }}</td>
+                        <td class="ta-r">{{ row.amount|tnd }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="totals">
+            <table class="totals-table">
+                <tr class="row-line">
+                    <td class="label">Sous total HT</td>
+                    <td class="ta-r">{{ order.subtotal_ht|tnd }}</td>
+                </tr>
+                <tr class="row-line">
+                    <td class="label">Total TVA</td>
+                    <td class="ta-r">{{ order.total_tax|tnd }}</td>
+                </tr>
+                {% if order.fodec_amount > 0 %}
+                <tr class="row-line">
+                    <td class="label">FODEC</td>
+                    <td class="ta-r">{{ order.fodec_amount|tnd }}</td>
+                </tr>
+                {% endif %}
+                {% if order.total_discount > 0 %}
+                <tr class="row-line">
+                    <td class="label">Remise</td>
+                    <td class="ta-r">- {{ order.total_discount|tnd }}</td>
+                </tr>
+                {% endif %}
+                <tr class="row-line">
+                    <td class="label">Droit de timbre</td>
+                    <td class="ta-r">{{ order.stamp_duty|tnd }}</td>
+                </tr>
+                <tr class="row-total">
+                    <td>Total net</td>
+                    <td class="ta-r">{{ order.total_amount|tnd }}</td>
+                </tr>
+            </table>
+        </div>
+        <div class="clear"></div>
+    </div>
+
+    <!-- Amount in words -->
+    <div class="amount-words" style="{{ pdf.elements.amount_words.style }}">
+        Arrêté le présent devis à la somme de {{ amount_in_words }}
+    </div>
+
+    <!-- Footer -->
+    {% if pdf.show_footer %}
+    <div class="footer" style="{{ pdf.elements.footer.style }}">
+        <div class="contact">
+            {% if company.phone %}Tél. : {{ company.phone }}{% endif %}{% if company.email %}{% if company.phone %} — {% endif %}Courriel : {{ company.email }}{% endif %}{% if company.website %}{% if company.phone or company.email %} — {% endif %}Web : {{ company.website }}{% endif %}<br>
+            Adresse : {{ company.legal_name|default:company.name }}{% if company.street %}, {{ company.street }}{% endif %}{% if company.city %}, {{ company.city }}{% endif %}
+            {% if pdf.footer_note %}<br>{{ pdf.footer_note }}{% endif %}
+        </div>
+        <div class="sign">Bon pour accord (Client)</div>
+        <div class="clear"></div>
+    </div>
+    {% endif %}
+</body>
+</html>

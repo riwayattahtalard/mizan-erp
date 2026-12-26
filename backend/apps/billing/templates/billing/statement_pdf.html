@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <style>
+        @page { size: A4; margin: 1.6cm 1.4cm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #1f2937; }
+        .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+        .head .logo img { max-height: 2.2cm; max-width: 6cm; }
+        .head .issuer { text-align: right; font-size: 8.5pt; line-height: 1.5; }
+        .head .issuer .name { font-weight: bold; font-size: 11pt; }
+        h1 { font-size: 15pt; margin: 6px 0 2px; }
+        .period { color: #6b7280; font-size: 8.5pt; margin-bottom: 12px; }
+        .client { border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; font-size: 8.5pt; line-height: 1.6; }
+        .client .label { font-weight: bold; color: #4d4d4d; }
+        table.moves { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+        table.moves th { background: #f3f4f6; text-align: left; padding: 6px 8px; border-bottom: 1px solid #d1d5db; }
+        table.moves td { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; }
+        table.moves th.num, table.moves td.num { text-align: right; }
+        table.moves tfoot td { font-weight: bold; border-top: 2px solid #d1d5db; }
+        .balance-box { margin-top: 16px; text-align: right; }
+        .balance-box .amt { font-size: 15pt; font-weight: bold; }
+        .balance-box .amt.due { color: #b91c1c; }
+        .balance-box .amt.ok { color: #15803d; }
+        .foot { margin-top: 26px; font-size: 7.5pt; color: #9ca3af; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="head">
+        <div class="logo">
+            {% if company_logo %}<img src="{{ company_logo }}" alt="logo" />{% endif %}
+        </div>
+        <div class="issuer">
+            <div class="name">{{ company.legal_name|default:company.name }}</div>
+            {% if company.street %}<div>{{ company.street }}</div>{% endif %}
+            {% if company.city %}<div>{{ company.zip_code }} {{ company.city }}</div>{% endif %}
+            {% if company.phone %}<div>Tél : {{ company.phone }}</div>{% endif %}
+            <div>Mat. Fisc : {{ company.tax_id }}</div>
+        </div>
+    </div>
+
+    <h1>Relevé de compte</h1>
+    <div class="period">
+        {% if date_from or date_to %}
+            Période :
+            {% if date_from %}du {{ date_from|date:"d/m/Y" }}{% else %}depuis l'origine{% endif %}
+            {% if date_to %} au {{ date_to|date:"d/m/Y" }}{% else %} à ce jour{% endif %}
+        {% else %}
+            Toutes opérations à ce jour
+        {% endif %}
+        — édité le {{ generated_at|date:"d/m/Y" }}
+    </div>
+
+    <div class="client">
+        <div><span class="label">Client :</span> {{ contact.name }}
+            {% if contact.customer_code %}({{ contact.customer_code }}){% endif %}</div>
+        {% if contact.get_primary_address %}<div><span class="label">Adresse :</span> {{ contact.get_primary_address }}</div>{% endif %}
+        {% if contact.phone %}<div><span class="label">Tél :</span> {{ contact.phone }}</div>{% endif %}
+    </div>
+
+    <table class="moves">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Opération</th>
+                <th class="num">Débit</th>
+                <th class="num">Crédit</th>
+                <th class="num">Solde</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in entries %}
+            <tr>
+                <td>{{ e.date|date:"d/m/Y" }}</td>
+                <td>{{ e.label }}</td>
+                <td class="num">{% if e.debit %}{{ e.debit|floatformat:3 }}{% else %}—{% endif %}</td>
+                <td class="num">{% if e.credit %}{{ e.credit|floatformat:3 }}{% else %}—{% endif %}</td>
+                <td class="num">{{ e.balance|floatformat:3 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align:center; color:#9ca3af; padding:14px;">Aucune opération sur la période.</td></tr>
+            {% endfor %}
+        </tbody>
+        {% if entries %}
+        <tfoot>
+            <tr>
+                <td colspan="2">Totaux</td>
+                <td class="num">{{ total_debit|floatformat:3 }}</td>
+                <td class="num">{{ total_credit|floatformat:3 }}</td>
+                <td class="num">{{ balance|floatformat:3 }}</td>
+            </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+
+    <div class="balance-box">
+        <div>Solde dû</div>
+        <div class="amt {% if balance > 0 %}due{% else %}ok{% endif %}">{{ balance|floatformat:3 }} TND</div>
+    </div>
+
+    <div class="foot">
+        {{ company.legal_name|default:company.name }} — Mat. Fisc {{ company.tax_id }}
+        {% if company.email %} · {{ company.email }}{% endif %}
+    </div>
+</body>
+</html>
